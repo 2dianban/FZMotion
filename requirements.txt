@@ -1,5 +1,52 @@
+# FZMotion 依赖清单（覆盖仓库内全部脚本）
+# 目标环境：Python 3.10（仓库里残留的 config.cpython-310.pyc 说明作者用的是 3.10，
+#           且 rebocap_ws_sdk/ 提供了 py310 的 .pyd，3.6~3.12 都有对应版本）
+# 安装：pip install -r requirements.txt
+
+# ================= 基础：两条链路都要 =================
 mujoco>=3.0.0
-scipy>=1.10.0
-websocket-client>=1.6.0
 numpy>=1.24.0
+scipy>=1.10.0
+
+# ================= A. LuMo 光学动捕链路 =================
+# LUMO.py / lumo1.py / lumo_twist_teleop.py / lumojiexi.py / LuMoSDKClient.py
+pyzmq>=25.0.0
+redis>=4.5.0
+# pb2 由 protoc 3.19 之前版本生成，protobuf 4.x 会报
+# "Descriptors cannot be created directly"，锁 3.20.3 最稳
+protobuf==3.20.3
+
+# ================= B. ReboCap 惯性动捕链路 =================
+# web_wifi.py / web_ngotk.py / web_to_robot.py / webreceiver.py /
+# webreceiver_twist.py / webserver.py 用的是 asyncio 版 websockets（复数）
+websockets>=12.0,<14.0
+# RL_legs_webreceiver.py 用的是 websocket-client（单数，WebSocketApp）
+websocket-client>=1.6.0
+# webserver.py 起隧道
 pyngrok>=7.5.0
+# test_record.py / test_play.py 的 HDF5 读写
+h5py>=3.9.0
+
+# ================= 策略服务（deploy_real/ 三个可运行脚本）=================
+# 需要 CUDA 版，按显卡选装：https://pytorch.org/get-started/locally/
+torch>=2.0.0
+tqdm>=4.65.0
+rich>=13.0.0
+# server_low_level_g1_sim.py --record_video 用到；写 mp4 还依赖 ffmpeg
+imageio>=2.31.0
+imageio-ffmpeg>=0.4.9
+
+# ================= 真机通信 =================
+# 内嵌 unitree_sdk2py 的 egg-info 明确要求以下两项
+cyclonedds==0.10.2
+opencv-python>=4.8.0
+# robot_control/g1_wrapper.py 的终端彩色输出
+termcolor>=2.3.0
+# robot_control/config.py 读 g1.yaml
+PyYAML>=6.0
+
+# ================= 以下无法通过 pip 安装，需手动准备 =================
+# isaacgym      -> deploy_real/server_high_level_motion_lib.py（NVIDIA 官方渠道下载，装完还要能 import）
+# pose          -> 同上，仓库内缺失（pose.utils.motion_lib_pkl 不存在）
+# robot_retarget-> deploy_real/server_motion_optitrack_v2 (legacy).py（仓库内缺失）
+# loop_rate_limiters -> 同上（设计上有 PyPI 包，但配套的 robot_retarget 缺失，装了也跑不起来）
